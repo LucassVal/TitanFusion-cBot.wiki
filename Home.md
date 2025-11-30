@@ -1,129 +1,135 @@
-# Welcome to TitanFusion Library 📚
+# 🚀 Titan Pro - Hybrid GPU Trading System (Wiki)
 
-**The official documentation for the TitanFusion cBot (v2.5).**
-
-> **Quick Navigation:**
-> 1. [Installation & Setup](#-installation--setup)
-> 2. [Strategy Logic](#-strategy-logic)
-> 3. [Parameter Reference](#-parameter-reference)
-> 4. [Optimization Guide](#-optimization-guide)
-> 5. [Community & Contribution](#-community--contribution)
-
----
-
-## ⚠️ Important Disclaimer
-
-**TitanFusion is an enthusiast-led project.**
-The code provided here is for educational purposes. It includes robust risk management features, but trading financial markets carries a high level of risk.
-* **ALWAYS** test on a DEMO account first.
-* Past performance does not guarantee future results.
-* You are responsible for your own capital.
+## 📚 Table of Contents
+1. [Introduction](#introduction)
+2. [Installation](#installation)
+3. [Configuration](#configuration)
+4. [Trading Strategies](#trading-strategies)
+5. [System Architecture](#system-architecture)
+6. [Troubleshooting](#troubleshooting)
 
 ---
 
-## 🛠 Installation & Setup
+## 1. Introduction <a name="introduction"></a>
+**Titan Pro** is a high-performance algorithmic trading system designed for **Deriv (Synthetic Indices)** and **Dukascopy (Forex/Metals)**. It utilizes a **Hybrid Architecture**:
+*   **CPU Engine**: Handles live data processing, indicator calculation, and trade execution (<1ms latency).
+*   **GPU Engine (OpenCL)**: Runs in the background, performing **Walk-Forward Optimization** on thousands of parameter combinations to adapt to changing market conditions.
+
+---
+
+## 2. Installation <a name="installation"></a>
 
 ### Prerequisites
-* **Platform:** cTrader Desktop (Windows)
-* **Asset:** Optimized for **XAUUSD (Gold)**.
-* **Timeframe:** **H1 (1 Hour)** is mandatory for the logic to work correctly.
+*   Windows 10/11
+*   Python 3.12+ ([Download](https://www.python.org/downloads/))
+*   Git (Optional, for updates)
 
-### Step-by-Step
-1.  **Download:** Get the `.cs` file from the [Code](../../) tab.
-2.  **Install:**
-    * Open cTrader > **Automate** tab.
-    * Click **New cBot** > Delete sample code > Paste TitanFusion code.
-    * Click **Build** (Ctrl+B).
-3.  **Run:** Add an instance to the XAUUSD H1 Chart and press Play.
+### One-Line Installer (PowerShell)
+The easiest way to install Titan Pro is using our automated installer. Open **PowerShell** as Administrator and run:
 
-### 🕒 The "Timezone Lock" Feature
-You do **NOT** need to configure trading hours.
-* TitanFusion v2.5 is hardcoded to run on **UTC Time**.
-* It automatically detects the **London & New York Overlap** (08:00 to 18:00 UTC).
-* It ignores your broker's specific server time offset (UTC+2/UTC+3), ensuring you always trade during high liquidity.
+```powershell
+irm https://raw.githubusercontent.com/LucassVal/TitanFusion-cBot/main/install.ps1 | iex
+```
 
----
+This command will:
+1.  Download the latest version of Titan Pro.
+2.  Create a `TitanPro` folder in your user directory.
+3.  Create a desktop shortcut.
+4.  Guide you through installing Python dependencies.
 
-## 🧠 Strategy Logic
-
-TitanFusion runs three distinct strategies simultaneously, protected by a global "Chaos Guard".
-
-### 1. Scalper Module (Mean Reversion)
-* **Concept:** Prices rarely move in a straight line. This module bets on short-term reversals.
-* **Trigger:** RSI (14) crosses back from Overbought (70) or Oversold (30) levels.
-* **Safety:** It waits for the candle to **CLOSE** (`OnBar`) before entering. This prevents "falling knives".
-
-### 2. Breakout Module (Volatility)
-* **Concept:** When volatility dies (Bollinger Squeeze), an explosion follows.
-* **Trigger:** Price closes outside the Bollinger Bands with a strong candle body.
-* **Filters:**
-    * **Band Width:** Checks if the bands were tight before the explosion.
-    * **Body Ratio:** Rejects Dojis or large wicks.
-
-### 3. Pullback Module (Trend Following)
-* **Concept:** "Buy the dip" in a verified trend.
-* **Trigger:**
-    1. Identifies Trend using Fast/Slow EMAs.
-    2. Waits for RSI to dip (correction).
-    3. Enters in the direction of the trend.
-
-### 🛡️ The Chaos Guard (Circuit Breaker)
-Before processing any strategy, the bot checks the **ATR (Average True Range)**.
-* If `Current Volatility > Max Volatility Limit` (e.g., 50 pips on Gold), the bot **PAUSES** all trading.
-* This protects the account during News Spikes, Flash Crashes, or War Headlines.
+### Manual Installation
+1.  Clone the repository:
+    ```bash
+    git clone https://github.com/LucassVal/TitanFusion-cBot.git
+    ```
+2.  Install dependencies:
+    ```bash
+    pip install pandas pandas_ta numpy pyopencl websockets requests
+    ```
+3.  Run the launcher:
+    ```bash
+    python "Titan pro/launcher.py"
+    ```
 
 ---
 
-## 📖 Parameter Reference
+## 3. Configuration <a name="configuration"></a>
 
-### 1. Money Management
-| Parameter | Description |
-| :--- | :--- |
-| **Use Auto-Compound** | If `True`, increases lot size as your account grows. |
-| **Risk % Per Trade** | % of balance to risk per trade (Recommended: 1% - 3%). |
-| **Enable Profit Shield** | Locks daily profit if a target is reached. |
+### First Run
+When you launch Titan Pro, you will be prompted to configure:
 
-### 2. Smart Exits
-| Parameter | Description |
-| :--- | :--- |
-| **Trailing SAR** | Moves Stop Loss following the Parabolic SAR indicator. |
-| **Partial TP** | Closes 50% of the position when profit hits `1.0x ATR`. |
-
-### 3. Filters & Visual
-| Parameter | Description |
-| :--- | :--- |
-| **Min Volatility** | Minimum ATR required to trade (avoids dead markets). |
-| **Max Spread** | Maximum allowed spread cost in pips. |
-| **Show Text Info** | Displays status on the chart. Disable for optimization speed. |
-
-### 4. Chaos Guard
-| Parameter | Description |
-| :--- | :--- |
-| **Max Volatility** | The "Panic" threshold. Pauses bot if ATR is too high. |
-| **Flat Market Pips** | Pauses Trend strategies if Moving Averages are overlapping. |
+1.  **Market Selection**: Choose from Synthetic Indices (e.g., R_75) or Real Markets (e.g., XAUUSD).
+2.  **Timeframe**: Recommended is **M15** (15 minutes).
+3.  **Risk Management**:
+    *   **Risk per Trade**: Percentage of balance to risk (Default: 2%).
+    *   **Daily Profit Goal**: Target profit to stop trading for the day.
+    *   **Max Daily Loss**: Maximum loss allowed before stopping.
+    *   **Total Profit Target**: Overall goal for the bot.
+4.  **API Token (Deriv Only)**:
+    *   Go to [Deriv API Settings](https://app.deriv.com/account/api-token).
+    *   Create a token with **Read** and **Trade** scopes.
+    *   Paste it into the launcher when prompted. It will be saved securely.
 
 ---
 
-## 🧪 Optimization Guide
+## 4. Trading Strategies <a name="trading-strategies"></a>
+Titan Pro employs a **Multi-Strategy Portfolio** approach. The GPU engine dynamically weights these strategies based on recent performance.
 
-### The "Fitness" Function
-We included a custom `GetFitness` method in the code. When optimizing in cTrader, select **"Fitness"** as your criteria (instead of Net Profit).
-* It penalizes high **Drawdown** heavily.
-* It rewards a high **Sharpe Ratio** (stability).
+### 1. Scalper (RSI + Bollinger)
+*   **Logic**: Identifies overbought/oversold conditions within a trend.
+*   **Key Indicators**: RSI (Relative Strength Index), Bollinger Bands.
+*   **Best For**: Ranging markets and minor corrections.
 
-### Recommended Ranges (Gold H1)
-Try these ranges to tune the bot:
-* **RSI Period:** 12 to 16 (Step 2)
-* **BB Deviation:** 1.8 to 2.2 (Step 0.1)
-* **Max Band Width:** 40 to 60 (Step 10)
+### 2. Breakout (Volatility)
+*   **Logic**: Captures explosive moves when price breaks out of a consolidation range.
+*   **Key Indicators**: ATR (Average True Range), Donchian Channels (implied).
+*   **Best For**: Trending markets and high volatility events.
+
+### 3. Pullback (Trend Following)
+*   **Logic**: Enters trades on retracements in the direction of the main trend.
+*   **Key Indicators**: EMA (Exponential Moving Average) Crossovers.
+*   **Best For**: Strong, sustained trends.
 
 ---
 
-## 🤝 Community & Contribution
+## 5. System Architecture <a name="system-architecture"></a>
 
-This project lives on GitHub. We encourage you to:
-1.  **Fork** the repository.
-2.  **Experiment** with new filters.
-3.  **Share** your `.cbotset` files or Pull Requests.
+### Hybrid Engine
+*   **Live Loop (`titan_hybrid.py`)**: 
+    *   Receives tick data via WebSocket.
+    *   Aggregates ticks into candles (M1 -> M15).
+    *   Executes trades based on optimized parameters.
+*   **Optimizer (`titan_portfolio.cl`)**:
+    *   Written in **OpenCL** for massive parallelism.
+    *   Runs on **NVIDIA** and **Intel** GPUs simultaneously.
+    *   Tests **100,000+** parameter combinations every week (or set interval).
+    *   Uses **Walk-Forward Validation** to prevent overfitting.
 
-Let's build the best open-source Gold bot together.
+### Data Management
+*   **Dukascopy**: Downloads high-quality historical tick data for Forex/Metals.
+*   **Deriv**: Downloads historical candle data for Synthetic Indices.
+*   **Caching**: Data is cached locally (`.csv`) and auto-updated if older than 7 days.
+
+---
+
+## 6. Troubleshooting <a name="troubleshooting"></a>
+
+### "API Token not set"
+*   Run `launcher.py` again and ensure you enter a valid Deriv API token.
+*   Check `titan_config.json` in the `Titan pro` folder.
+
+### "No module named..."
+*   You are missing Python libraries. Run:
+    ```bash
+    pip install pandas pandas_ta numpy pyopencl websockets requests
+    ```
+
+### Launcher closes immediately
+*   The latest version has a pause on exit. Update your system using the installer command or option `[0]` in the launcher.
+
+### "OpenCL Device Not Found"
+*   Ensure you have GPU drivers installed (NVIDIA CUDA or Intel OpenCL Runtime).
+*   The system will fallback to CPU if no GPU is found (slower optimization).
+
+---
+*Built with ❤️ by Lucas Valério & Antigravity*
